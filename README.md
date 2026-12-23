@@ -2,8 +2,6 @@
 
 Public **benchmark artifacts and executable baseline runtime** for structure-conditioned, fixed-portion, **multi-day** dietary optimization under a wall-clock protocol. **No new algorithm.**
 
-Paper / LaTeX / Access template / paper-build scripts are **not** hosted here. They live in the private research tree on Gitee (`meal-rec-ai`, path `manuscript/structday_bench_access_v1/`).
-
 ## Contents
 
 | Path | Content |
