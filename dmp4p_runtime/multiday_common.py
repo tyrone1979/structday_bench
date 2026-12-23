@@ -316,6 +316,7 @@ def run_multiday_system(
             seed=int(seed),
             v2_population_size=1000,
             ga_population_size=200,
+            cpsat_workers=int((cfg or {}).get("cpsat_num_search_workers", 1)),
         )
         algo.budget_clock = slot_clock
         algo.dual_observers = dual
@@ -339,7 +340,10 @@ def run_multiday_system(
             "task_elapsed_s": time.perf_counter() - task.t_start,
             "task_remaining_s_after": task.remaining_task_s(),
             "solver_status": res.status,
-            "solver_diagnostics": {key:res.extra.get(key) for key in ("objective", "objective_scale", "integer_band_objective", "integer_band_best_bound", "relative_gap", "max_abs_objective_error_g", "raw_layer_b_optimized", "observation_scope", "common_observe_generations", "common_observe_evaluations") if key in res.extra},
+            "raw_solver_status": res.solver_status,
+            "solver_version": res.solver_version,
+            "solver_timings": dict(res.timings or {}),
+            "solver_diagnostics": {key:res.extra.get(key) for key in ("objective", "objective_scale", "integer_band_objective", "integer_band_best_bound", "relative_gap", "max_abs_objective_error_g", "raw_layer_b_optimized", "observation_scope", "common_observe_generations", "common_observe_evaluations", "rvea_wallclock") if key in res.extra},
             "quality_search_stats": (res.extra or {}).get("quality_search_stats"),
             "quality_rejection_reasons": (res.extra or {}).get("quality_rejection_reasons"),
             "solver_failure_reason": res.failure_reason,

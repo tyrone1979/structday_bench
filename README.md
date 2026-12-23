@@ -17,6 +17,10 @@ Paper / LaTeX / Access template / paper-build scripts are **not** hosted here. T
 | `environment.yml` | Reproducible runtime environment |
 | `results/` | Aggregate baseline tables + official summary JSON (existing algos only) |
 | `docs/DATA_PIPELINE.md` | NHANES raw XPT → cohort → targets → pools → instances |
+| `results/cpu_revision/` | CPU-host comparison reported in the revised paper (1320 runs) |
+| `results/sensitivity/` | Sensitivity runs (756 runs) and their CP-SAT slot records |
+| `data/sensitivity_instances/` | Instances of the sensitivity settings (quantile levels and daily-limit percentile) |
+| `scripts/sensitivity/` | Builder and extraction scripts for the sensitivity analysis |
 
 ## Quick start (reproduce confirmatory panel)
 
@@ -51,7 +55,53 @@ The reference execution environment was Linux with Python 3.11.10, NumPy
 execution is supported for verification and reruns, but wall-clock outcomes
 are hardware-dependent and must not be substituted for the reported ledger.
 
-## Published results
+## Revised results (runtime-v1.1.0)
+
+### CPU-host comparison
+
+The revised paper reports a rerun on one CPU host without a GPU (Dell Precision 7920,
+two Intel Xeon Gold 5218B, 64 hardware threads): ten adapters × 12 instances × seeds 0–9
+(1200 primary runs) and 120 control runs of CP-SAT with one search worker. The nine
+evolutionary adapters ran as eight concurrent processes with `OMP_NUM_THREADS=4`;
+default-worker CP-SAT ran alone. All 1320 runs completed without a program error, and
+all 7221 committed days passed independent float64 reconstruction.
+
+`results/cpu_revision/` holds `run_level.csv` (one row per run), `day_level.csv`
+(one row per committed day), `cpsat_slots.csv` (status and timings of every CP-SAT slot),
+and `committed_plans.json.gz` (selected candidate IDs per day).
+
+This release adds two runtime changes used by those runs: the batch plan can set
+`cpsat_num_search_workers`, and each slot record stores the raw solver status,
+solver version, and timings.
+
+### Sensitivity analysis
+
+Three constants were varied one at a time with default-worker CP-SAT, SMS-EMOA, and RVEA,
+seeds 0–2 (108 runs per setting):
+
+| Setting | Instances |
+|---|---|
+| Budget 15 s slot / 105 s task | released |
+| Budget 60 s slot / 420 s task | released |
+| Daily food-weight limit at p50 / p95 | released pools; only `max_daily_g` changes (`data/sensitivity_instances/cap_p50`, `cap_p95`, `meta.json` only) |
+| Quantiles 5/95 (control) | rebuilt; identical to the released pools, row for row and by hash |
+| Quantiles 10/90 and 2.5/97.5 | rebuilt (`data/sensitivity_instances/q10_90`, `q2_97`, with the refitted category prior) |
+
+`results/sensitivity/sensitivity_runs.csv` has one row per run and
+`sensitivity_cpsat_slots.csv` one row per CP-SAT slot. The control instances equal the
+released ones and are not duplicated. Checksums of every instance file are in
+`data/sensitivity_instances/sha256.csv`. To run a quantile setting, build the plan with
+`scripts/build_job_plan.py --snapshot-prefix` pointing at its `pools/` folder. For a
+daily-limit setting, copy the released pools and replace each `meta.json`.
+
+The pool sampling seed depends on the order of the nutrient keys in the target.
+`meta.json` stores the target with sorted keys, so the original order is kept in
+`data/sensitivity_instances/target_order.json`; rebuilding with sorted keys gives
+different pools for U10–U12. `scripts/sensitivity/build_sensitivity_instances.py`
+records how the instances were built; it needs the private research tree and the raw
+NHANES files and is not runnable from this repository alone.
+
+## Results of the original submission
 
 ### Numerical audit (29 October 2026)
 

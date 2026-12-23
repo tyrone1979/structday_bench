@@ -29,7 +29,7 @@ def main():
     stopping=[False]
     def stop(signum,frame):stopping[0]=True
     for sig in (signal.SIGTERM,signal.SIGINT,signal.SIGUSR1):signal.signal(sig,stop)
-    cfg=yaml.safe_load((root/plan["ga_config"]).read_text());cfg.update(plan.get("config_overrides",{}))
+    cfg=yaml.safe_load((root/plan["ga_config"]).read_text());cfg.update(plan.get("config_overrides",{}));cfg["cpsat_num_search_workers"]=int(plan.get("cpsat_num_search_workers", cfg.get("cpsat_num_search_workers", 1)))
     start=time.time()
     for i,job in enumerate(plan["jobs"]):
         key=job["key"];target=a.out/"run_results"/(key+".json")
